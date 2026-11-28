@@ -3,6 +3,8 @@
 Il codice è pronto e provato in locale. Per farlo funzionare online vanno create alcune risorse nel tuo
 account Cloudflare e collegate al progetto Pages **lafabbricadeiportachiavi**. Si fa una volta sola.
 
+> Attenzione: dopo aver cambiato collegamenti o variabili, non rilanciare un deploy vecchio (Retry): ricostruirebbe un commit datato. Si fa un nuovo commit sul branch, oppure si rilancia l'ULTIMO deploy dell'elenco.
+
 > Importante: i collegamenti e le variabili vanno impostati sull'ambiente **Preview** (usato da questo
 > branch) e, al momento della messa online, anche su **Production**. Dopo ogni modifica a variabili o
 > collegamenti serve un nuovo deploy (Deployments → Retry deployment, oppure un nuovo commit).
