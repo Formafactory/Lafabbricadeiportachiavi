@@ -22,7 +22,7 @@ npm run dev      # sviluppo locale
 npm test         # test su listino e calcolo totali
 npm run build    # tsc + vite build + prerender  ->  dist/
 npm run preview  # serve dist/ in locale
-npm run prova:locale  # prova del backend con database e file simulati (serve prima la build con VITE_TURNSTILE_SITE_KEY)
+npm run prova:locale  # prova del backend con database e file simulati (serve prima `npm run build`)
 ```
 
 ## Cloudflare Pages (impostazioni)

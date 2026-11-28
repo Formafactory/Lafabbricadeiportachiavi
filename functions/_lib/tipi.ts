@@ -17,6 +17,10 @@ export interface Env {
   MAIL_REPLY_TO?: string; // a chi risponde il cliente (default: NOTIFY_EMAIL)
   SITE_URL?: string; // es. https://lafabbricaportachiavi.it (default: origine della richiesta)
 
+  /** chiave PUBBLICA di Turnstile (vale anche il vecchio nome VITE_TURNSTILE_SITE_KEY) */
+  TURNSTILE_SITE_KEY?: string;
+  VITE_TURNSTILE_SITE_KEY?: string;
+
   /** solo per le prove in locale: puntano a server finti al posto di Resend e Turnstile */
   RESEND_API_URL?: string;
   TURNSTILE_VERIFY_URL?: string;

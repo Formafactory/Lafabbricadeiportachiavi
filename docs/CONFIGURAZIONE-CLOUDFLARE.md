@@ -50,7 +50,7 @@ Progetto → **Settings → Variables and Secrets**, per l'ambiente **Preview**:
 | `RESEND_API_KEY` | **Secret** | la chiave API di Resend (vedi passo 6) |
 | `NOTIFY_EMAIL` | Testo | l'indirizzo a cui vuoi ricevere le notifiche degli ordini |
 | `MAIL_FROM` | Testo | per le prove: `La Fabbrica dei Portachiavi <onboarding@resend.dev>` |
-| `VITE_TURNSTILE_SITE_KEY` | Testo | la Site key del passo 4 (serve alla pagina, è pubblica) |
+| `TURNSTILE_SITE_KEY` | Testo | la Site key del passo 4 (è pubblica; la pagina la legge dal server. Vale anche il vecchio nome `VITE_TURNSTILE_SITE_KEY`) |
 
 `SITE_URL` e `MAIL_REPLY_TO` sono facoltative. Dopo aver salvato, rilancia un deploy.
 
@@ -75,7 +75,7 @@ Progetto → **Settings → Variables and Secrets**, per l'ambiente **Preview**:
 ## Prove in locale (per chi sviluppa)
 
 ```bash
-VITE_TURNSTILE_SITE_KEY=prova npm run build
+npm run build
 npm run prova:locale
 ```
 

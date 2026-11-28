@@ -5,7 +5,7 @@ import {
   type ModelloId, type Quantita,
 } from "../shared/config.ts";
 import { Illustrazione } from "./illustrations.tsx";
-import { TURNSTILE_SITE_KEY, Turnstile, inviaModulo, type TurnstileHandle } from "./invio.tsx";
+import { Turnstile, inviaModulo, useChiaveTurnstile, type TurnstileHandle } from "./invio.tsx";
 import fotoClicker from "./assets/portachiavi-clicker.webp";
 import fotoNfc from "./assets/portachiavi-nfc.webp";
 import fotoMazzo from "./assets/portachiavi-mazzo-chiavi.webp";
@@ -79,6 +79,7 @@ export default function App() {
   const [modelloId, setModelloId] = useState<ModelloId>("sagoma");
   const [erroreAllegati, setErroreAllegati] = useState("");
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const chiaveTs = useChiaveTurnstile();
 
   // modulo ordine
   const [erroriO, setErroriO] = useState<Record<string, string>>({});
@@ -110,7 +111,7 @@ export default function App() {
     e.preventDefault();
     const form = e.currentTarget;
     setAvvisoO("");
-    if (!TURNSTILE_SITE_KEY) return setAvvisoO("Invio non disponibile: verifica anti-spam non configurata.");
+    if (!chiaveTs) return setAvvisoO("Invio non disponibile: verifica anti-spam non configurata.");
     if (!tokenO) return setAvvisoO("Attendi la verifica anti-spam e riprova.");
     setInvioO(true);
     const res = await inviaModulo("/api/ordine", form, { quantita: String(qta) }, tokenO);
@@ -131,7 +132,7 @@ export default function App() {
     e.preventDefault();
     const form = e.currentTarget;
     setAvvisoP("");
-    if (!TURNSTILE_SITE_KEY) return setAvvisoP("Invio non disponibile: verifica anti-spam non configurata.");
+    if (!chiaveTs) return setAvvisoP("Invio non disponibile: verifica anti-spam non configurata.");
     if (!tokenP) return setAvvisoP("Attendi la verifica anti-spam e riprova.");
     setInvioP(true);
     const res = await inviaModulo("/api/progetto", form, {}, tokenP);
@@ -331,7 +332,7 @@ export default function App() {
             </label>
             {erroriO.privacy && <span className="errore" role="alert">{erroriO.privacy}</span>}
 
-            <Turnstile ref={tsO} onToken={setTokenO} onErrore={() => setAvvisoO("Verifica anti-spam non disponibile. Ricarica la pagina.")} />
+            {chiaveTs && <Turnstile ref={tsO} siteKey={chiaveTs} onToken={setTokenO} onErrore={() => setAvvisoO("Verifica anti-spam non disponibile. Ricarica la pagina.")} />}
             <button type="submit" className="btn btn-scuro" disabled={invioO}>{invioO ? "Invio in corso…" : "Invia l'ordine"}</button>
             {avvisoO && <p className="esito" role="alert">{avvisoO}</p>}
           </form>
@@ -403,7 +404,7 @@ export default function App() {
             <span>Ho letto l'<a href="/privacy" target="_blank" rel="noopener">informativa privacy</a> e acconsento al trattamento dei dati per rispondere alla richiesta.</span>
           </label>
           {erroriP.privacy && <span className="errore" role="alert">{erroriP.privacy}</span>}
-          {aperto && <Turnstile ref={tsP} onToken={setTokenP} onErrore={() => setAvvisoP("Verifica anti-spam non disponibile. Ricarica la pagina.")} />}
+          {aperto && chiaveTs && <Turnstile ref={tsP} siteKey={chiaveTs} onToken={setTokenP} onErrore={() => setAvvisoP("Verifica anti-spam non disponibile. Ricarica la pagina.")} />}
           <button type="submit" className="btn btn-scuro" disabled={invioP}>{invioP ? "Invio in corso…" : "Invia la richiesta"}</button>
           {avvisoP && <p className="esito" role="alert">{avvisoP}</p>}
         </form>

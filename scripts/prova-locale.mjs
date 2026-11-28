@@ -2,7 +2,7 @@
 /**
  * Prova completa del backend in locale, senza toccare nulla di reale.
  *
- *   npm run build && npm run prova:locale
+ *   npm run build && npm run prova:locale   (la build normale basta: la chiave pubblica arriva da /api/config)
  *
  * Avvia: (1) un server finto che fa le veci di Resend e di Turnstile,
  *        (2) l'ambiente locale di Cloudflare Pages (wrangler pages dev) con database D1 e spazio file R2 simulati.
@@ -136,7 +136,7 @@ const wr = spawn(
   [
     "wrangler", "pages", "dev", "dist", "--port", String(PORTA), "--ip", "127.0.0.1",
     "--d1", `DB=${DB_ID}`, "--r2", "FILES=fabbrica-file", "--persist-to", STATO,
-    "-b", "TURNSTILE_SECRET=segreto-test", "-b", "RESEND_API_KEY=re_test", "-b", "NOTIFY_EMAIL=titolare@example.test",
+    "-b", "TURNSTILE_SECRET=segreto-test", "-b", "TURNSTILE_SITE_KEY=chiave-pubblica-prova", "-b", "RESEND_API_KEY=re_test", "-b", "NOTIFY_EMAIL=titolare@example.test",
     "-b", "MAIL_FROM=La Fabbrica <ordini@example.test>",
     "-b", `RESEND_API_URL=http://127.0.0.1:${PORTA_FINTA}/emails`, "-b", `TURNSTILE_VERIFY_URL=http://127.0.0.1:${PORTA_FINTA}/turnstile`,
   ],
@@ -248,6 +248,12 @@ try {
   r = await post("/api/ordine", formOrdine({}, { nome: "logo.png", dati: pngGrande(12) }));
   verifica("corpo oltre il limite (12 MB): 413 senza leggere il file", r.status === 413 && conta("ordini") === n0, `status ${r.status}`);
 
+  sezione("5b. Configurazione pubblica");
+  const cfg = await fetch(BASE + "/api/config");
+  const cfgTesto = await cfg.text();
+  verifica("GET /api/config restituisce la chiave pubblica di Turnstile", cfg.status === 200 && JSON.parse(cfgTesto).turnstileSiteKey === "chiave-pubblica-prova", cfgTesto);
+  verifica("/api/config non espone segreti", !cfgTesto.includes("segreto-test") && !cfgTesto.includes("re_test"));
+
   /* ============ 6. attacchi sui testi ============ */
   sezione("6. Testi ostili");
   n0 = conta("ordini");
@@ -322,7 +328,8 @@ try {
     page.on("console", (m) => { if (["error", "warning"].includes(m.type()) && !m.text().includes("status of 422")) consoleErr.push(`${nome}: ${m.text().slice(0, 160)}`); });
     page.on("pageerror", (e) => consoleErr.push(`${nome}: pageerror ${e.message}`));
     await page.goto(BASE + "/", { waitUntil: "networkidle" });
-    verifica(`[${nome}] widget anti-spam presente nel modulo`, (await page.locator(".ts-box").count()) >= 1, "build senza VITE_TURNSTILE_SITE_KEY?");
+    await page.waitForSelector(".ts-box", { timeout: 8000 }).catch(() => {});
+    verifica(`[${nome}] widget anti-spam presente nel modulo (chiave letta dal server)`, (await page.locator(".ts-box").count()) >= 1, "la pagina non ha ricevuto la chiave da /api/config");
 
     // --- ordine con un errore, poi corretto
     await page.locator(".tier-pill").nth(0).click(); // 100 pezzi

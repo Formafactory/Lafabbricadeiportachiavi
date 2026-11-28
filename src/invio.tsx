@@ -1,7 +1,26 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 
-/** Chiave pubblica di Turnstile (non è un segreto): variabile VITE_TURNSTILE_SITE_KEY nel progetto Cloudflare Pages. */
-export const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined;
+/** Chiave pubblica di Turnstile incorporata nella build (facoltativa: se manca la chiede al server). */
+const CHIAVE_BUILD = import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined;
+
+/** La chiave pubblica di Turnstile: dalla build se c'è, altrimenti da /api/config. Non è un segreto. */
+export function useChiaveTurnstile(): string | undefined {
+  const [chiave, setChiave] = useState<string | undefined>(CHIAVE_BUILD || undefined);
+  useEffect(() => {
+    if (chiave) return;
+    let vivo = true;
+    fetch("/api/config")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { turnstileSiteKey?: string | null } | null) => {
+        if (vivo && j?.turnstileSiteKey) setChiave(j.turnstileSiteKey);
+      })
+      .catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, [chiave]);
+  return chiave;
+}
 
 interface TurnstileApi {
   render(el: HTMLElement, opts: Record<string, unknown>): string;
@@ -36,8 +55,8 @@ export interface TurnstileHandle {
 }
 
 /** Casella anti-spam di Cloudflare. Il token si legge con `onToken` e va rigenerato dopo ogni invio (reset). */
-export const Turnstile = forwardRef<TurnstileHandle, { onToken: (t: string) => void; onErrore?: () => void }>(function Turnstile(
-  { onToken, onErrore },
+export const Turnstile = forwardRef<TurnstileHandle, { siteKey: string; onToken: (t: string) => void; onErrore?: () => void }>(function Turnstile(
+  { siteKey, onToken, onErrore },
   ref,
 ) {
   const box = useRef<HTMLDivElement>(null);
@@ -49,13 +68,13 @@ export const Turnstile = forwardRef<TurnstileHandle, { onToken: (t: string) => v
     },
   }));
   useEffect(() => {
-    if (!TURNSTILE_SITE_KEY || !box.current) return;
+    if (!box.current) return;
     let vivo = true;
     caricaScript()
       .then(() => {
         if (!vivo || !box.current || !window.turnstile) return;
         id.current = window.turnstile.render(box.current, {
-          sitekey: TURNSTILE_SITE_KEY,
+          sitekey: siteKey,
           language: "it",
           callback: (t: string) => onToken(t),
           "expired-callback": () => onToken(""),
@@ -72,8 +91,7 @@ export const Turnstile = forwardRef<TurnstileHandle, { onToken: (t: string) => v
       id.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  if (!TURNSTILE_SITE_KEY) return null;
+  }, [siteKey]);
   return <div ref={box} className="ts-box" />;
 });
 
