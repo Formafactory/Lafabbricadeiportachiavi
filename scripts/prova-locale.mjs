@@ -15,6 +15,7 @@ import { readFileSync, readdirSync, rmSync, mkdirSync, existsSync, statSync } fr
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 import { createRequire } from "node:module";
+import { generateKeyPairSync, createSign } from "node:crypto";
 
 const PORTA = 8788;
 const PORTA_FINTA = 8790;
@@ -23,6 +24,21 @@ const STATO = ".wrangler/state";
 const DB_ID = "00000000-0000-4000-8000-000000000001";
 const CFG = "tests/locale/wrangler.jsonc";
 const ENV_WRANGLER = { ...process.env, WRANGLER_SEND_METRICS: "false", CI: "1" };
+
+/* ------------------------- accesso finto: Cloudflare Access ------------------------- */
+const coppia = generateKeyPairSync("rsa", { modulusLength: 2048 });
+const altra = generateKeyPairSync("rsa", { modulusLength: 2048 });
+const jwk = { ...coppia.publicKey.export({ format: "jwk" }), kid: "k1", kty: "RSA", alg: "RS256", use: "sig" };
+const b64u = (x) => Buffer.from(x).toString("base64url");
+function tokenAccess(claims = {}, { chiave = coppia, alg = "RS256", kid = "k1", firmare = true } = {}) {
+  const base = { iss: "https://prova.cloudflareaccess.com", aud: ["aud-prova"], email: "titolare@example.test", exp: Math.floor(Date.now() / 1000) + 600, iat: Math.floor(Date.now() / 1000) };
+  const h = b64u(JSON.stringify({ alg, kid, typ: "JWT" }));
+  const p = b64u(JSON.stringify({ ...base, ...claims }));
+  if (!firmare) return `${h}.${p}.`;
+  const f = createSign("RSA-SHA256");
+  f.update(`${h}.${p}`);
+  return `${h}.${p}.${f.sign(chiave.privateKey).toString("base64url")}`;
+}
 
 /* ------------------------- server finto: Resend + Turnstile ------------------------- */
 const emailInviate = [];
@@ -37,6 +53,7 @@ const finto = createServer((req, res) => {
       if (m.to.includes("fail@example.test")) return res.writeHead(500).end('{"errore":"simulato"}');
       return res.writeHead(200, { "content-type": "application/json" }).end('{"id":"finto"}');
     }
+    if (req.url === "/certs") return res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ keys: [jwk] }));
     if (req.url === "/turnstile") {
       const p = new URLSearchParams(corpo);
       const ok = p.get("secret") === "segreto-test" && p.get("response") === "token-valido";
@@ -138,6 +155,8 @@ const wr = spawn(
     "--d1", `DB=${DB_ID}`, "--r2", "FILES=fabbrica-file", "--persist-to", STATO,
     "-b", "TURNSTILE_SECRET=segreto-test", "-b", "TURNSTILE_SITE_KEY=chiave-pubblica-prova", "-b", "RESEND_API_KEY=re_test", "-b", "NOTIFY_EMAIL=titolare@example.test",
     "-b", "MAIL_FROM=La Fabbrica <ordini@example.test>",
+    "-b", "ACCESS_TEAM_DOMAIN=prova.cloudflareaccess.com", "-b", "ACCESS_AUD=aud-prova", "-b", "ADMIN_EMAILS=titolare@example.test",
+    "-b", `ACCESS_CERTS_URL=http://127.0.0.1:${PORTA_FINTA}/certs`,
     "-b", `RESEND_API_URL=http://127.0.0.1:${PORTA_FINTA}/emails`, "-b", `TURNSTILE_VERIFY_URL=http://127.0.0.1:${PORTA_FINTA}/turnstile`,
   ],
   { env: ENV_WRANGLER, stdio: ["ignore", "pipe", "pipe"] },
@@ -384,7 +403,163 @@ try {
   verifica("nessun errore né avviso in console (CSP inclusa, escluso il 422 provocato apposta)", consoleErr.length === 0, consoleErr.join(" | "));
   await browser.close();
 }
-await provaPagina();
+
+  /* ============ A. area riservata ============ */
+  const ADM = async (percorso, { t = tokenAccess(), metodo = "GET", corpo, extra = {} } = {}) =>
+    fetch(BASE + percorso, { method: metodo, body: corpo, headers: { ...(t ? { "cf-access-jwt-assertion": t } : {}), ...extra } });
+  const POSTJ = (corpo, { extra = {}, ...resto } = {}) => ADM("/api/admin/stato", { metodo: "POST", corpo: JSON.stringify(corpo), extra: { Origin: BASE, "content-type": "application/json", ...extra }, ...resto });
+
+  sezione("A1. Area riservata: senza accesso valido tutto è chiuso (403)");
+  verifica("elenco senza token", (await ADM("/api/admin/elenco", { t: null })).status === 403);
+  verifica("download senza token", (await ADM(`/api/admin/file?tipo=ordine&codice=${cod1}`, { t: null })).status === 403);
+  verifica("cambio stato senza token", (await POSTJ({ tipo: "ordine", codice: cod1, stato: "spedito" }, { t: null })).status === 403);
+  verifica("la pagina /admin senza token", (await ADM("/admin", { t: null })).status === 403);
+  const falsi = {
+    "token firmato da un'altra chiave": tokenAccess({}, { chiave: altra }),
+    "token scaduto": tokenAccess({ exp: Math.floor(Date.now() / 1000) - 3600 }),
+    "applicazione (aud) sbagliata": tokenAccess({ aud: ["altra"] }),
+    "emittente (iss) sbagliato": tokenAccess({ iss: "https://altro.cloudflareaccess.com" }),
+    "email non autorizzata": tokenAccess({ email: "estraneo@example.test" }),
+    "token senza firma (alg none)": tokenAccess({}, { alg: "none", firmare: false }),
+    "token senza email (service token)": tokenAccess({ email: undefined }),
+    "testo qualsiasi al posto del token": "non-un-token",
+  };
+  for (const [nome, t] of Object.entries(falsi)) {
+    const a = await ADM("/api/admin/elenco", { t });
+    const b = await ADM("/admin", { t });
+    verifica(`${nome}: 403 su API e pagina`, a.status === 403 && b.status === 403, `${a.status}/${b.status}`);
+  }
+
+  sezione("A2. Elenco ordini e richieste");
+  let e = await (await ADM("/api/admin/elenco?tipo=ordini")).json();
+  const nOrdini = conta("ordini");
+  verifica("elenco ordini 200, utente riconosciuto, totale = righe nel database", e.utente === "titolare@example.test" && e.totale === nOrdini, JSON.stringify({ u: e.utente, t: e.totale, n: nOrdini }));
+  verifica("ordinati dal più recente", e.righe.every((r, i) => i === 0 || e.righe[i - 1].creatoIl >= r.creatoIl));
+  const r1 = e.righe.find((r) => r.codice === cod1);
+  verifica("l'ordine di prova c'è con totale 320 € e dati completi", r1?.totaleCent === 32000 && r1.ragioneSociale === "Rossi Srl" && r1.partitaIva === "12345678903" && r1.logoNome === "logo.png" && r1.stato === "nuovo");
+  verifica("conteggi per stato presenti", e.conteggi.nuovo === nOrdini && e.conteggi.spedito === 0);
+  verifica("un ordine con email al cliente fallita è segnalato", e.righe.some((r) => r.emailClienteOk === false && r.emailNotificaOk === true));
+  e = await (await ADM(`/api/admin/elenco?tipo=ordini&q=${cod1}`)).json();
+  verifica("ricerca per codice: 1 risultato", e.totale === 1 && e.righe[0].codice === cod1);
+  e = await (await ADM("/api/admin/elenco?tipo=ordini&q=" + encodeURIComponent("%"))).json();
+  verifica("ricerca con '%' non trova tutto (caratteri speciali neutralizzati)", e.totale === 0);
+  e = await (await ADM("/api/admin/elenco?tipo=ordini&q=" + encodeURIComponent("' OR 1=1 --"))).json();
+  verifica("ricerca con SQL ostile: nessun risultato e tabella intatta", e.totale === 0 && conta("ordini") === nOrdini);
+  verifica("stato inesistente: 422", (await ADM("/api/admin/elenco?tipo=ordini&stato=inventato")).status === 422);
+  e = await (await ADM("/api/admin/elenco?tipo=ordini&limite=3&offset=2")).json();
+  verifica("paginazione: 3 righe a partire dalla terza", e.righe.length === 3 && e.totale === nOrdini);
+  const rq = await (await ADM("/api/admin/elenco?tipo=richieste")).json();
+  const conAll = rq.righe.find((r) => r.allegati.length === 2);
+  verifica("richieste con allegati elencati", rq.totale === conta("richieste") && conAll?.allegati[0].nome === "bozza.pdf" && conAll.azienda === "Rossi Srl");
+  verifica("richiesta senza allegati: elenco vuoto", rq.righe.some((r) => r.allegati.length === 0));
+
+  sezione("A3. Cambio stato");
+  verifica("ordine: nuovo → bozza_inviata", (await POSTJ({ tipo: "ordine", codice: cod1, stato: "bozza_inviata" })).status === 200 && sql("SELECT stato FROM ordini WHERE codice = ?", cod1)[0].stato === "bozza_inviata");
+  e = await (await ADM("/api/admin/elenco?tipo=ordini&stato=bozza_inviata")).json();
+  verifica("il filtro per stato lo trova", e.totale === 1 && e.righe[0].codice === cod1);
+  verifica("ordine: → in_produzione → spedito", (await POSTJ({ tipo: "ordine", codice: cod1, stato: "in_produzione" })).status === 200 && (await POSTJ({ tipo: "ordine", codice: cod1, stato: "spedito" })).status === 200 && sql("SELECT stato FROM ordini WHERE codice = ?", cod1)[0].stato === "spedito");
+  const codRich = conAll.codice;
+  verifica("richiesta: nuovo → contattato", (await POSTJ({ tipo: "richiesta", codice: codRich, stato: "contattato" })).status === 200 && sql("SELECT stato FROM richieste WHERE codice = ?", codRich)[0].stato === "contattato");
+  verifica("stato non ammesso per un ordine ('contattato'): 422", (await POSTJ({ tipo: "ordine", codice: cod1, stato: "contattato" })).status === 422);
+  verifica("stato inventato: 422, database invariato", (await POSTJ({ tipo: "ordine", codice: cod1, stato: "annullato'; DROP TABLE ordini;--" })).status === 422 && sql("SELECT stato FROM ordini WHERE codice = ?", cod1)[0].stato === "spedito");
+  verifica("codice inesistente: 404", (await POSTJ({ tipo: "ordine", codice: "FP-ZZZZZZ", stato: "spedito" })).status === 404);
+  verifica("tipo e codice incoerenti (richiesta con codice FP): 422", (await POSTJ({ tipo: "richiesta", codice: cod1, stato: "chiuso" })).status === 422);
+  verifica("senza Origin (richiesta da un altro sito): 403", (await POSTJ({ tipo: "ordine", codice: cod1, stato: "nuovo" }, { extra: { Origin: undefined } })).status === 403);
+  verifica("da un altro sito (Origin diverso): 403", (await POSTJ({ tipo: "ordine", codice: cod1, stato: "nuovo" }, { extra: { Origin: "https://sito-cattivo.example" } })).status === 403);
+  verifica("tipo di contenuto non JSON (form di un altro sito): 415", (await POSTJ({ tipo: "ordine", codice: cod1, stato: "nuovo" }, { extra: { "content-type": "text/plain" } })).status === 415);
+  verifica("dopo i tentativi ostili lo stato è rimasto 'spedito'", sql("SELECT stato FROM ordini WHERE codice = ?", cod1)[0].stato === "spedito");
+
+  sezione("A4. Download dei file");
+  let f = await ADM(`/api/admin/file?tipo=ordine&codice=${cod1}`);
+  let bytes = Buffer.from(await f.arrayBuffer());
+  verifica("logo dell'ordine: contenuto identico all'originale", f.status === 200 && Buffer.compare(bytes, PNG) === 0);
+  verifica("servito come file da scaricare, senza interpretazione", /^attachment;/.test(f.headers.get("content-disposition") ?? "") && f.headers.get("x-content-type-options") === "nosniff" && (f.headers.get("content-security-policy") ?? "").includes("sandbox") && f.headers.get("cache-control")?.includes("no-store"));
+  const allegatiRich = sql("SELECT a.id, a.nome FROM allegati a JOIN richieste r ON r.id = a.richiesta_id WHERE r.codice = ? ORDER BY a.id", codRich);
+  f = await ADM(`/api/admin/file?tipo=allegato&codice=${codRich}&id=${allegatiRich[0].id}`);
+  bytes = Buffer.from(await f.arrayBuffer());
+  verifica("allegato PDF: contenuto identico", f.status === 200 && Buffer.compare(bytes, PDF) === 0 && (f.headers.get("content-disposition") ?? "").includes("bozza.pdf"));
+  verifica("codice inesistente: 404", (await ADM("/api/admin/file?tipo=ordine&codice=FP-ZZZZZZ")).status === 404);
+  verifica("tentativo di percorso (../..) nel codice: 404", (await ADM("/api/admin/file?tipo=ordine&codice=" + encodeURIComponent("../../etc/passwd"))).status === 404);
+  verifica("tentativo di leggere una chiave R2 diretta: 404", (await ADM("/api/admin/file?tipo=ordine&codice=" + encodeURIComponent(sql("SELECT logo_chiave FROM ordini LIMIT 1")[0].logo_chiave))).status === 404);
+  const altraRich = sql("SELECT codice FROM richieste WHERE codice != ? LIMIT 1", codRich)[0].codice;
+  verifica("allegato di un'altra richiesta (codice e id non corrispondono): 404", (await ADM(`/api/admin/file?tipo=allegato&codice=${altraRich}&id=${allegatiRich[0].id}`)).status === 404);
+  verifica("tipo e codice incoerenti: 404", (await ADM(`/api/admin/file?tipo=allegato&codice=${cod1}&id=1`)).status === 404);
+  const sh = await ADM("/admin");
+  verifica("la pagina /admin con accesso valido: 200, non indicizzabile, mai in cache", sh.status === 200 && (await sh.text()).includes("Area riservata") && sh.headers.get("x-robots-tag")?.includes("noindex") && sh.headers.get("cache-control")?.includes("no-store"));
+
+
+/* ============ B. area riservata nel browser ============ */
+async function provaAdmin() {
+  sezione("B. Area riservata nel browser");
+  let pw = null;
+  try {
+    const radice = spawnSync("npm", ["root", "-g"], { encoding: "utf8" }).stdout.trim();
+    pw = createRequire(join(radice, "x.js"))("playwright");
+  } catch {}
+  if (!pw) return console.log("  (Playwright non installato: parte del browser saltata)");
+  const browser = await pw.chromium.launch();
+  const consoleErr = [];
+  const token = tokenAccess();
+
+  // senza accesso: la pagina mostra solo il rifiuto
+  {
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    const r = await page.goto(BASE + "/admin");
+    verifica("[browser] senza accesso: pagina /admin = 403 'Accesso non consentito'", r.status() === 403 && (await page.getByText("Accesso non consentito").count()) > 0);
+    await ctx.close();
+  }
+
+  for (const [nome, vp, scala] of [["desktop", { width: 1280, height: 900 }, 1], ["mobile", { width: 390, height: 844 }, 2]]) {
+    const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: scala, isMobile: nome === "mobile", hasTouch: nome === "mobile", acceptDownloads: true });
+    await ctx.setExtraHTTPHeaders({ "cf-access-jwt-assertion": token });
+    const page = await ctx.newPage();
+    page.on("console", (m) => { if (["error", "warning"].includes(m.type())) consoleErr.push(`${nome}: ${m.text().slice(0, 160)}`); });
+    page.on("pageerror", (e) => consoleErr.push(`${nome}: pageerror ${e.message}`));
+    await page.goto(BASE + "/admin", { waitUntil: "networkidle" });
+    await page.waitForSelector(".ad-card");
+    const nOrd = conta("ordini");
+    verifica(`[${nome}] elenco ordini mostrato (${nOrd} totali) con l'utente`, (await page.locator(".ad-conta").innerText()).startsWith(`${nOrd} ordini`) && (await page.locator(".ad-utente").innerText()).includes("titolare@example.test"));
+    await page.screenshot({ path: `tests/locale/out/admin-${nome}-ordini.png` });
+
+    // ricerca
+    await page.fill('input[type="search"]', cod1);
+    await page.waitForFunction((c) => document.querySelectorAll(".ad-card").length === 1 && document.querySelector(".ad-card").dataset.codice === c, cod1);
+    verifica(`[${nome}] ricerca per codice`, true);
+    // dettagli
+    await page.getByRole("button", { name: "Dettagli" }).click();
+    verifica(`[${nome}] dettagli: Partita IVA e indirizzo visibili`, (await page.locator(".ad-dettagli").innerText()).includes("12345678903") && (await page.locator(".ad-dettagli").innerText()).includes("Via Roma 1"));
+    // cambio stato dal browser
+    await page.locator(".ad-card select.ad-stato").selectOption("in_produzione");
+    await page.waitForFunction(() => document.querySelector(".ad-card select.ad-stato")?.value === "in_produzione");
+    await page.waitForTimeout(500);
+    verifica(`[${nome}] stato cambiato dal browser e salvato nel database`, sql("SELECT stato FROM ordini WHERE codice = ?", cod1)[0].stato === "in_produzione");
+    // download del logo
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: /Scarica logo/ }).click()]);
+    const percorso = await dl.path();
+    verifica(`[${nome}] download del logo dal browser: file identico`, !!percorso && Buffer.compare(readFileSync(percorso), PNG) === 0 && dl.suggestedFilename() === "logo.png");
+    await page.screenshot({ path: `tests/locale/out/admin-${nome}-dettagli.png` });
+
+    // richieste
+    await page.getByRole("tab", { name: "Richieste di progetto" }).click();
+    await page.waitForSelector(".ad-card");
+    await page.fill('input[type="search"]', "");
+    await page.waitForFunction(() => document.querySelectorAll(".ad-card").length >= 2);
+    verifica(`[${nome}] richieste con link agli allegati`, (await page.getByRole("link", { name: /Scarica bozza\.pdf/ }).count()) >= 1);
+    await page.screenshot({ path: `tests/locale/out/admin-${nome}-richieste.png` });
+
+    // link dall'email
+    await page.goto(BASE + `/admin?ordine=${cod1}`, { waitUntil: "networkidle" });
+    await page.waitForSelector(".ad-evidenzia");
+    verifica(`[${nome}] link dall'email (?ordine=…): l'ordine è evidenziato e aperto`, (await page.locator(".ad-evidenzia").getAttribute("data-codice")) === cod1 && (await page.locator(".ad-evidenzia .ad-dettagli").count()) === 1);
+    await ctx.close();
+  }
+  verifica("[browser] nessun errore né avviso in console", consoleErr.length === 0, consoleErr.join(" | "));
+  await browser.close();
+}
+
+  await provaPagina();
+  await provaAdmin();
 
 
   /* ============ 10. integrità finale ============ */

@@ -14,6 +14,11 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
+# Area riservata: mai in cache e mai indicizzata
+/admin*
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow
+
 # Le risposte delle funzioni non si memorizzano mai
 /api/*
   Cache-Control: no-store

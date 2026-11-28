@@ -11,7 +11,7 @@ Progetto e repository separati da Vir3D e da Bomboniere 3D Art.
 ## Struttura
 
 - `src/` pagina (React) · `shared/` listino, configurazione e validazione, usati da pagina e server
-- `functions/` backend (Cloudflare Pages Functions): `api/ordine`, `api/progetto`
+- `functions/` backend (Cloudflare Pages Functions): `api/ordine`, `api/progetto`, `api/admin/*` (area riservata)
 - `migrations/` schema del database D1 · `scripts/prova-locale.mjs` prova completa in locale
 
 ## Comandi
@@ -50,6 +50,6 @@ Il progetto usa npm: non committare `bun.lock`/`bun.lockb` (Cloudflare scegliere
 
 - [x] Passo 1: pagina statica con listino letto dalla configurazione, selettore quantità, foto, anteprima su Cloudflare Pages.
 - [x] Passo 2: moduli, database D1, file R2, email Resend, anti-spam Turnstile. Provato in locale (73 controlli) e con un ordine di prova su Cloudflare. Configurazione: `docs/CONFIGURAZIONE-CLOUDFLARE.md`. Da fare: prova di una richiesta di progetto con allegato.
-- [ ] Passo 3: area riservata `/admin`.
+- [~] Passo 3: area riservata `/admin`. Codice pronto e provato (134 controlli); da collegare a Cloudflare Access: vedi `docs/AREA-RISERVATA.md`.
 - [ ] Passo 4: dominio, DNS, posta.
 - [ ] Passo 5: produzione.

@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react-swc";
 import { resolve } from "node:path";
 
 // Sito a più pagine statiche: la pagina vera (index) e due segnaposto legali.
-// /admin si aggiunge al passo 3.
+// /admin: area riservata (protetta da Cloudflare Access).
 export default defineConfig({
   plugins: [react()],
   build: {
@@ -15,6 +15,7 @@ export default defineConfig({
         privacy: resolve(__dirname, "privacy.html"),
         cookie: resolve(__dirname, "cookie.html"),
         notfound: resolve(__dirname, "404.html"),
+        admin: resolve(__dirname, "admin.html"),
       },
     },
   },

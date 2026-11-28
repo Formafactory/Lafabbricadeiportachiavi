@@ -21,9 +21,17 @@ export interface Env {
   TURNSTILE_SITE_KEY?: string;
   VITE_TURNSTILE_SITE_KEY?: string;
 
+  /** Area riservata: dominio del team Cloudflare Access (es. "miosito.cloudflareaccess.com") */
+  ACCESS_TEAM_DOMAIN?: string;
+  /** "Application Audience (AUD) Tag" dell'applicazione Access che protegge /admin */
+  ACCESS_AUD?: string;
+  /** email autorizzate, separate da virgola (oltre ad Access, il codice controlla anche questa lista) */
+  ADMIN_EMAILS?: string;
+
   /** solo per le prove in locale: puntano a server finti al posto di Resend e Turnstile */
   RESEND_API_URL?: string;
   TURNSTILE_VERIFY_URL?: string;
+  ACCESS_CERTS_URL?: string;
 }
 
 export type Contesto = EventContext<Env, string, Record<string, unknown>>;

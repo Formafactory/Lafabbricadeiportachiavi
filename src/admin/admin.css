@@ -1,0 +1,64 @@
+/* in Fredoka la coppia "IV" (Partita IVA) con il kerning automatico si legge "M" */
+.ad-wrap, .ad-top { font-kerning: none; }
+.ad-wrap { max-width: 1000px; margin: 0 auto; padding: 24px; }
+.ad-top { background: var(--verde-scuro); color: var(--crema); }
+.ad-top-in { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 16px; padding-bottom: 16px; }
+.ad-marca { font-weight: 600; font-size: 20px; line-height: 1.1; margin: 0; }
+.ad-marca-sub { font-size: 14px; color: var(--rosa); }
+.ad-utente { display: flex; gap: 16px; align-items: center; font-size: 15px; flex-wrap: wrap; }
+.ad-utente a { color: var(--rosa); }
+.ad-h1 { font-size: 32px; font-weight: 700; margin-bottom: 12px; }
+
+.ad-schede { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.ad-scheda { min-height: 44px; padding: 0 20px; border-radius: 22px; border: 2px solid var(--verde-scuro); background: transparent; color: var(--verde-scuro); font: 600 16px var(--font); cursor: pointer; }
+.ad-scheda[aria-selected="true"] { background: var(--verde-scuro); color: var(--crema); }
+
+.ad-filtri { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 8px; }
+.ad-campo { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; flex: 1 1 200px; min-width: 0; }
+.ad-campo input, .ad-campo select { min-height: 44px; padding: 0 14px; border: 2px solid var(--verde-scuro); border-radius: 14px; background: var(--bianco); color: var(--verde-scuro); font: 16px var(--font); width: 100%; }
+.ad-btn { min-height: 44px; padding: 0 18px; border-radius: 22px; border: 2px solid var(--verde-scuro); background: transparent; color: var(--verde-scuro); font: 600 15px var(--font); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; text-align: left; }
+.ad-btn:hover { background: var(--salvia); color: var(--verde-scuro); }
+.ad-btn-pieno { background: var(--verde-scuro); color: var(--crema); }
+.ad-btn-pieno:hover { background: var(--verde-medio); color: var(--crema); }
+.ad-btn[disabled] { opacity: .6; cursor: progress; }
+.ad-altri { margin: 16px auto 0; display: flex; }
+
+.ad-errore { background: #fbe4e7; border: 2px solid #8a1f2c; color: #6d1722; border-radius: 14px; padding: 12px 16px; font-weight: 500; }
+.ad-conta { font-size: 14px; color: var(--testo-sec); margin: 8px 0; }
+.ad-vuoto { text-align: center; color: var(--testo-sec); padding: 32px 0; }
+
+.ad-lista { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.ad-card { background: var(--bianco); border-radius: 22px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; border: 3px solid transparent; }
+.ad-evidenzia { border-color: var(--rosa); box-shadow: 0 0 0 3px rgba(255, 179, 209, .4); }
+.ad-testa { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ad-codice { font-size: 18px; margin-right: 12px; }
+.ad-quando { font-size: 14px; color: var(--testo-sec); }
+.ad-corpo { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.ad-titolo { font-size: 19px; font-weight: 600; overflow-wrap: anywhere; }
+.ad-sotto { font-size: 15px; color: var(--testo-sec); overflow-wrap: anywhere; }
+.ad-sotto a { color: var(--verde-scuro); }
+.ad-ordine { text-align: right; font-size: 15px; }
+.ad-totale { font-size: 24px; font-weight: 700; }
+.ad-descr { font-size: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ad-descr-corta { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.ad-azioni { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.ad-avvisi { display: flex; gap: 8px; flex-wrap: wrap; }
+.ad-avviso { font-size: 14px; font-weight: 600; padding: 4px 12px; border-radius: 12px; }
+.ad-avviso-rosso { background: #fbe4e7; color: #6d1722; }
+.ad-avviso-giallo { background: #fdf0c8; color: #5b4300; }
+
+.ad-stato { min-height: 40px; padding: 0 12px; border-radius: 20px; border: 2px solid var(--verde-scuro); font: 600 15px var(--font); color: var(--verde-scuro); background: var(--salvia); cursor: pointer; }
+.ad-stato-nuovo { background: var(--rosa); }
+.ad-stato-spedito, .ad-stato-chiuso { background: var(--verde-scuro); color: var(--crema); }
+
+.ad-dettagli { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 20px; margin: 0; padding-top: 12px; border-top: 2px solid var(--salvia); }
+.ad-dato dt { font-size: 13px; font-weight: 600; color: var(--testo-sec); }
+.ad-dato dd { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
+.ad-multi { white-space: pre-wrap; }
+
+@media (max-width: 640px) {
+  .ad-wrap { padding: 16px; }
+  .ad-ordine { text-align: left; }
+  .ad-btn { width: 100%; justify-content: center; text-align: center; }
+  .ad-schede .ad-scheda { flex: 1 1 auto; }
+}
