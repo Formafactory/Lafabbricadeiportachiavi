@@ -27,10 +27,11 @@ I file si scaricano sempre come "da scaricare" e il percorso del file non arriva
 4. **Application domain**, due righe:
    - dominio `lafabbricaportachiavi.it`, path `admin`
    - dominio `lafabbricaportachiavi.it`, path `api/admin`
-   Il dominio deve essere su Cloudflare: lo sarà dopo il passo 4 del brief (cambio nameserver).
-   Per provarla prima sull'indirizzo `lafabbricadeiportachiavi.pages.dev` si può tentare di inserirlo al posto del
-   dominio, ma Cloudflare potrebbe non accettarlo: in quel caso l'area resta chiusa (403) fino al dominio vero.
-5. **Policy:** *Allow* → regola *Include* → *Emails* → la tua email. Metodo di accesso: *One-time PIN* (ti arriva un codice via email).
+   Sull'indirizzo provvisorio `lafabbricadeiportachiavi.pages.dev` Access funziona (provato). Servono quattro destinazioni,
+   tutte con un percorso: `admin`, `admin/*`, `api/admin`, `api/admin/*`. **Mai un percorso vuoto**: proteggerebbe tutto il sito
+   e i clienti non potrebbero ordinare. Quando il dominio vero sarà su Cloudflare (passo 4) si aggiungono le stesse quattro
+   destinazioni anche per `lafabbricaportachiavi.it`.
+5. **Policy:** *Allow* → regola *Include* → *Emails* → la tua email. Metodo di accesso: *One-time PIN* (ti arriva un codice via email), da abilitare prima in Zero Trust → Settings → Authentication → Login methods. L'email della policy deve coincidere con quella di `ADMIN_EMAILS` e con quella usata per entrare: se il login dice "That account does not have access" è la policy a non ammettere quell'email.
 6. Salva. Apri l'applicazione e copia **Application Audience (AUD) Tag**.
 
 ### 3. Variabili del progetto Pages (ambiente Production)
