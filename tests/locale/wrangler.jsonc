@@ -1,0 +1,8 @@
+{
+  // SOLO per le prove in locale (applicare la migrazione al database simulato).
+  // Non è usato da Cloudflare Pages: nel progetto vero i collegamenti DB e FILES si impostano dalla dashboard.
+  "name": "prova-locale",
+  "compatibility_date": "2025-01-01",
+  "d1_databases": [{ "binding": "DB", "database_name": "fabbrica", "database_id": "00000000-0000-4000-8000-000000000001", "migrations_dir": "../../migrations" }],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "fabbrica-file" }]
+}

@@ -5,6 +5,7 @@ import {
   type ModelloId, type Quantita,
 } from "../shared/config.ts";
 import { Illustrazione } from "./illustrations.tsx";
+import { TURNSTILE_SITE_KEY, Turnstile, inviaModulo, type TurnstileHandle } from "./invio.tsx";
 import fotoClicker from "./assets/portachiavi-clicker.webp";
 import fotoNfc from "./assets/portachiavi-nfc.webp";
 import fotoMazzo from "./assets/portachiavi-mazzo-chiavi.webp";
@@ -43,8 +44,8 @@ function estensione(nome: string) {
   return i < 0 ? "" : nome.slice(i + 1).toLowerCase();
 }
 
-/** Controllo lato browser di un file; lo stesso controllo si rifà sul server (passo 2). */
-function erroreFile(f: File | undefined, obbligatorio: boolean): string {
+/** Controllo lato browser di un file (il server rifà gli stessi controlli e decide). */
+function erroreFileBrowser(f: File | undefined, obbligatorio: boolean): string {
   if (!f) return obbligatorio ? "Carica il logo." : "";
   if (!LIMITI.logoEstensioni.includes(estensione(f.name)))
     return `Formato non accettato. Usa: ${LIMITI.logoEstensioni.filter((e) => e !== "jpeg").join(", ").toUpperCase()}.`;
@@ -52,25 +53,101 @@ function erroreFile(f: File | undefined, obbligatorio: boolean): string {
   return "";
 }
 
+type Esito = { codice: string; emailCliente: boolean } | null;
+
+/** un campo del modulo con il suo messaggio d'errore */
+function Campo({ id, etichetta, errore, aiuto, children }: { id: string; etichetta: string; errore?: string; aiuto?: string; children: React.ReactNode }) {
+  return (
+    <div className="campo">
+      <label htmlFor={id}>{etichetta}</label>
+      {children}
+      {aiuto && <span className="aiuto">{aiuto}</span>}
+      {errore && <span className="errore" role="alert">{errore}</span>}
+    </div>
+  );
+}
+
+/** campo nascosto: i bot lo compilano, le persone no (il server scarta questi invii) */
+const Trappola = () => (
+  <div className="trappola" aria-hidden="true">
+    <label>Non compilare questo campo<input type="text" name="sito_web" tabIndex={-1} autoComplete="off" /></label>
+  </div>
+);
+
 export default function App() {
   const [qta, setQta] = useState<Quantita>(200);
   const [modelloId, setModelloId] = useState<ModelloId>("sagoma");
-  const [erroreLogo, setErroreLogo] = useState("");
   const [erroreAllegati, setErroreAllegati] = useState("");
-  const [esito, setEsito] = useState("");
   const dialogRef = useRef<HTMLDialogElement>(null);
+
+  // modulo ordine
+  const [erroriO, setErroriO] = useState<Record<string, string>>({});
+  const [avvisoO, setAvvisoO] = useState("");
+  const [invioO, setInvioO] = useState(false);
+  const [okO, setOkO] = useState<Esito>(null);
+  const [tokenO, setTokenO] = useState("");
+  const tsO = useRef<TurnstileHandle>(null);
+
+  // modulo progetto
+  const [aperto, setAperto] = useState(false);
+  const [erroriP, setErroriP] = useState<Record<string, string>>({});
+  const [avvisoP, setAvvisoP] = useState("");
+  const [invioP, setInvioP] = useState(false);
+  const [okP, setOkP] = useState<Esito>(null);
+  const [tokenP, setTokenP] = useState("");
+  const tsP = useRef<TurnstileHandle>(null);
 
   const sagoma = MODELLI[0];
   const hero = calcolaRiepilogo(sagoma.id, qta);
   const r = calcolaRiepilogo(modelloId, qta);
 
-  const apriProgetto = () => dialogRef.current?.showModal();
-
-  // PASSO 1: l'invio vero (database, file, email) arriva al passo 2.
-  const invio = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setEsito("Anteprima: l'invio degli ordini non è ancora attivo.");
+  const apriProgetto = () => {
+    setAperto(true);
+    dialogRef.current?.showModal();
   };
+
+  const invioOrdine = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    setAvvisoO("");
+    if (!TURNSTILE_SITE_KEY) return setAvvisoO("Invio non disponibile: verifica anti-spam non configurata.");
+    if (!tokenO) return setAvvisoO("Attendi la verifica anti-spam e riprova.");
+    setInvioO(true);
+    const res = await inviaModulo("/api/ordine", form, { quantita: String(qta) }, tokenO);
+    setInvioO(false);
+    tsO.current?.reset(); // il token vale una volta sola
+    if (res.ok) {
+      setErroriO({});
+      form.reset();
+      setOkO({ codice: res.codice, emailCliente: res.emailCliente });
+      document.getElementById("ordina")?.scrollIntoView({ behavior: "smooth" });
+    } else {
+      setErroriO(res.errori);
+      setAvvisoO(res.errore);
+    }
+  };
+
+  const invioProgetto = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    setAvvisoP("");
+    if (!TURNSTILE_SITE_KEY) return setAvvisoP("Invio non disponibile: verifica anti-spam non configurata.");
+    if (!tokenP) return setAvvisoP("Attendi la verifica anti-spam e riprova.");
+    setInvioP(true);
+    const res = await inviaModulo("/api/progetto", form, {}, tokenP);
+    setInvioP(false);
+    tsP.current?.reset();
+    if (res.ok) {
+      setErroriP({});
+      form.reset();
+      setOkP({ codice: res.codice, emailCliente: res.emailCliente });
+    } else {
+      setErroriP(res.errori);
+      setAvvisoP(res.errore);
+    }
+  };
+
+  const chiudiProgetto = () => dialogRef.current?.close();
 
   return (
     <div>
@@ -199,57 +276,66 @@ export default function App() {
 
       <section id="ordina" className="ordina">
         <div className="wrap ordina-griglia">
-          <form className="form" onSubmit={invio} noValidate={false}>
+          {okO ? (
+            <div className="form esito-ok" role="status">
+              <h2>Ordine ricevuto</h2>
+              <p className="esito-testo">Ordine ricevuto: ti mandiamo la bozza 3D {CONSEGNA.bozza}.</p>
+              <p>
+                Il tuo codice ordine è <strong>{okO.codice}</strong>.{" "}
+                {okO.emailCliente ? "Ti abbiamo mandato una conferma via email." : "Teniamo noi la conferma: ti scriviamo appena la bozza è pronta."}
+              </p>
+              <p>La produzione parte solo dopo che hai approvato la bozza. Consegna in {CONSEGNA.testo}.</p>
+              <button type="button" className="btn btn-scuro" onClick={() => setOkO(null)}>Fai un altro ordine</button>
+            </div>
+          ) : (
+          <form className="form" onSubmit={invioOrdine} aria-busy={invioO}>
             <h2>Metti in produzione i tuoi portachiavi</h2>
+            <Trappola />
 
-            <div className="campo">
-              <label htmlFor="o-modello">Modello</label>
+            <Campo id="o-modello" etichetta="Modello" errore={erroriO.modello}>
               <select id="o-modello" name="modello" value={modelloId} onChange={(e) => setModelloId(e.target.value as ModelloId)}>
                 {MODELLI.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
               </select>
-            </div>
+            </Campo>
 
-            <div className="campo">
-              <label htmlFor="o-logo">Il tuo logo</label>
+            <Campo id="o-logo" etichetta="Il tuo logo" errore={erroriO.logo} aiuto={`PDF, PNG, JPG, SVG o AI · massimo ${LIMITI.logoMaxMB} MB`}>
               <input
-                id="o-logo" name="logo" type="file" required
-                accept={LIMITI.logoEstensioni.map((e) => "." + e).join(",")}
-                onChange={(e) => setErroreLogo(erroreFile(e.target.files?.[0], true))}
+                id="o-logo" name="logo" type="file" required aria-invalid={!!erroriO.logo}
+                accept={LIMITI.logoEstensioni.map((x) => "." + x).join(",")}
+                onChange={(e) => setErroriO((v) => ({ ...v, logo: erroreFileBrowser(e.target.files?.[0], true) }))}
               />
-              <span className="aiuto">PDF, PNG, JPG, SVG o AI · massimo {LIMITI.logoMaxMB} MB</span>
-              {erroreLogo && <span className="errore" role="alert">{erroreLogo}</span>}
-            </div>
+            </Campo>
 
-            <div className="campo">
-              <label htmlFor="o-colori">Colori (fino a {LIMITI.coloriMax})</label>
-              <input id="o-colori" name="colori" type="text" placeholder="[COLORI DISPONIBILI]" />
-            </div>
+            <Campo id="o-colori" etichetta={`Colori (fino a ${LIMITI.coloriMax})`} errore={erroriO.colori}>
+              <input id="o-colori" name="colori" type="text" placeholder="[COLORI DISPONIBILI]" aria-invalid={!!erroriO.colori} />
+            </Campo>
 
             <div className="griglia2">
-              <div className="campo"><label htmlFor="o-rs">Ragione sociale</label><input id="o-rs" name="ragioneSociale" type="text" required autoComplete="organization" /></div>
-              <div className="campo"><label htmlFor="o-piva">Partita IVA</label><input id="o-piva" name="partitaIva" type="text" required inputMode="numeric" /></div>
-              <div className="campo"><label htmlFor="o-sdi">Codice SDI o PEC</label><input id="o-sdi" name="sdiPec" type="text" required /></div>
-              <div className="campo"><label htmlFor="o-mail">Email</label><input id="o-mail" name="email" type="email" required autoComplete="email" /></div>
-              <div className="campo"><label htmlFor="o-tel">Telefono</label><input id="o-tel" name="telefono" type="tel" required autoComplete="tel" /></div>
+              <Campo id="o-rs" etichetta="Ragione sociale" errore={erroriO.ragioneSociale}><input id="o-rs" name="ragioneSociale" type="text" required autoComplete="organization" aria-invalid={!!erroriO.ragioneSociale} /></Campo>
+              <Campo id="o-piva" etichetta="Partita IVA" errore={erroriO.partitaIva}><input id="o-piva" name="partitaIva" type="text" required inputMode="numeric" aria-invalid={!!erroriO.partitaIva} /></Campo>
+              <Campo id="o-sdi" etichetta="Codice SDI o PEC" errore={erroriO.sdiPec}><input id="o-sdi" name="sdiPec" type="text" required aria-invalid={!!erroriO.sdiPec} /></Campo>
+              <Campo id="o-mail" etichetta="Email" errore={erroriO.email}><input id="o-mail" name="email" type="email" required autoComplete="email" aria-invalid={!!erroriO.email} /></Campo>
+              <Campo id="o-tel" etichetta="Telefono" errore={erroriO.telefono}><input id="o-tel" name="telefono" type="tel" required autoComplete="tel" aria-invalid={!!erroriO.telefono} /></Campo>
             </div>
 
-            <div className="campo">
-              <label htmlFor="o-ind">Indirizzo di spedizione</label>
-              <textarea id="o-ind" name="indirizzo" required autoComplete="street-address" />
-            </div>
-            <div className="campo">
-              <label htmlFor="o-note">Note</label>
-              <textarea id="o-note" name="note" />
-            </div>
+            <Campo id="o-ind" etichetta="Indirizzo di spedizione" errore={erroriO.indirizzo}>
+              <textarea id="o-ind" name="indirizzo" required autoComplete="street-address" aria-invalid={!!erroriO.indirizzo} />
+            </Campo>
+            <Campo id="o-note" etichetta="Note" errore={erroriO.note}>
+              <textarea id="o-note" name="note" aria-invalid={!!erroriO.note} />
+            </Campo>
 
             <label className="consenso">
               <input type="checkbox" name="privacy" required />
               <span>Ho letto l'<a href="/privacy" target="_blank" rel="noopener">informativa privacy</a> e acconsento al trattamento dei dati per gestire l'ordine.</span>
             </label>
+            {erroriO.privacy && <span className="errore" role="alert">{erroriO.privacy}</span>}
 
-            <button type="submit" className="btn btn-scuro">Invia l'ordine</button>
-            {esito && <p className="esito" role="status">{esito}</p>}
+            <Turnstile ref={tsO} onToken={setTokenO} onErrore={() => setAvvisoO("Verifica anti-spam non disponibile. Ricarica la pagina.")} />
+            <button type="submit" className="btn btn-scuro" disabled={invioO}>{invioO ? "Invio in corso…" : "Invia l'ordine"}</button>
+            {avvisoO && <p className="esito" role="alert">{avvisoO}</p>}
           </form>
+          )}
 
           <aside className="riepilogo" aria-label="Riepilogo ordine">
             <span className="tit">Il tuo ordine</span>
@@ -268,24 +354,42 @@ export default function App() {
       </section>
       </main>
 
-      <dialog ref={dialogRef} className="dlg" aria-labelledby="p-titolo">
-        <form className="dlg-corpo" onSubmit={(e) => { e.preventDefault(); setEsito("Anteprima: l'invio delle richieste non è ancora attivo."); dialogRef.current?.close(); }}>
+      <dialog ref={dialogRef} className="dlg" aria-labelledby="p-titolo" onClose={() => { setAperto(false); setOkP(null); setAvvisoP(""); setErroriP({}); }}>
+        {okP ? (
+          <div className="dlg-corpo esito-ok" role="status">
+            <div className="dlg-testa">
+              <h2 id="p-titolo">Richiesta ricevuta</h2>
+              <button type="button" className="dlg-chiudi" onClick={chiudiProgetto}>Chiudi</button>
+            </div>
+            <p className="esito-testo">Richiesta ricevuta: ti rispondiamo il prima possibile.</p>
+            <p>
+              Il codice della tua richiesta è <strong>{okP.codice}</strong>.{" "}
+              {okP.emailCliente ? "Ti abbiamo mandato una conferma via email." : ""}
+            </p>
+          </div>
+        ) : (
+        <form className="dlg-corpo" onSubmit={invioProgetto} aria-busy={invioP}>
           <div className="dlg-testa">
             <h2 id="p-titolo">Raccontaci il tuo progetto</h2>
-            <button type="button" className="dlg-chiudi" onClick={() => dialogRef.current?.close()}>Chiudi</button>
+            <button type="button" className="dlg-chiudi" onClick={chiudiProgetto}>Chiudi</button>
           </div>
-          <div className="campo"><label htmlFor="p-nome">Nome</label><input id="p-nome" name="nome" type="text" required autoComplete="name" /></div>
-          <div className="campo"><label htmlFor="p-az">Azienda</label><input id="p-az" name="azienda" type="text" required autoComplete="organization" /></div>
+          <Trappola />
+          <Campo id="p-nome" etichetta="Nome" errore={erroriP.nome}><input id="p-nome" name="nome" type="text" required autoComplete="name" aria-invalid={!!erroriP.nome} /></Campo>
+          <Campo id="p-az" etichetta="Azienda" errore={erroriP.azienda}><input id="p-az" name="azienda" type="text" required autoComplete="organization" aria-invalid={!!erroriP.azienda} /></Campo>
           <div className="griglia2">
-            <div className="campo"><label htmlFor="p-mail">Email</label><input id="p-mail" name="email" type="email" required autoComplete="email" /></div>
-            <div className="campo"><label htmlFor="p-tel">Telefono</label><input id="p-tel" name="telefono" type="tel" required autoComplete="tel" /></div>
+            <Campo id="p-mail" etichetta="Email" errore={erroriP.email}><input id="p-mail" name="email" type="email" required autoComplete="email" aria-invalid={!!erroriP.email} /></Campo>
+            <Campo id="p-tel" etichetta="Telefono" errore={erroriP.telefono}><input id="p-tel" name="telefono" type="tel" required autoComplete="tel" aria-invalid={!!erroriP.telefono} /></Campo>
           </div>
-          <div className="campo"><label htmlFor="p-desc">Descrizione del progetto</label><textarea id="p-desc" name="descrizione" required /></div>
-          <div className="campo"><label htmlFor="p-qta">Quantità indicativa</label><input id="p-qta" name="quantita" type="number" min="1" inputMode="numeric" required /></div>
-          <div className="campo">
-            <label htmlFor="p-all">Allegati (facoltativi)</label>
+          <Campo id="p-desc" etichetta="Descrizione del progetto" errore={erroriP.descrizione}><textarea id="p-desc" name="descrizione" required aria-invalid={!!erroriP.descrizione} /></Campo>
+          <Campo id="p-qta" etichetta="Quantità indicativa" errore={erroriP.quantita}><input id="p-qta" name="quantita" type="number" min="1" inputMode="numeric" required aria-invalid={!!erroriP.quantita} /></Campo>
+          <Campo
+            id="p-all" etichetta="Allegati (facoltativi)"
+            aiuto={`Fino a ${LIMITI.allegatiProgettoMax} file, ${LIMITI.allegatoMaxMB} MB ciascuno · ${LIMITI.allegatiEstensioni.filter((x) => x !== "jpeg").join(", ").toUpperCase()}`}
+            errore={erroriP.allegati || erroreAllegati}
+          >
             <input
               id="p-all" name="allegati" type="file" multiple
+              accept={LIMITI.allegatiEstensioni.map((x) => "." + x).join(",")}
               onChange={(e) => {
                 const files = Array.from(e.target.files ?? []);
                 if (files.length > LIMITI.allegatiProgettoMax) return setErroreAllegati(`Massimo ${LIMITI.allegatiProgettoMax} file.`);
@@ -293,15 +397,17 @@ export default function App() {
                 setErroreAllegati(grande ? `"${grande.name}" supera ${LIMITI.allegatoMaxMB} MB.` : "");
               }}
             />
-            <span className="aiuto">Fino a {LIMITI.allegatiProgettoMax} file, {LIMITI.allegatoMaxMB} MB ciascuno</span>
-            {erroreAllegati && <span className="errore" role="alert">{erroreAllegati}</span>}
-          </div>
+          </Campo>
           <label className="consenso">
             <input type="checkbox" name="privacy" required />
             <span>Ho letto l'<a href="/privacy" target="_blank" rel="noopener">informativa privacy</a> e acconsento al trattamento dei dati per rispondere alla richiesta.</span>
           </label>
-          <button type="submit" className="btn btn-scuro">Invia la richiesta</button>
+          {erroriP.privacy && <span className="errore" role="alert">{erroriP.privacy}</span>}
+          {aperto && <Turnstile ref={tsP} onToken={setTokenP} onErrore={() => setAvvisoP("Verifica anti-spam non disponibile. Ricarica la pagina.")} />}
+          <button type="submit" className="btn btn-scuro" disabled={invioP}>{invioP ? "Invio in corso…" : "Invia la richiesta"}</button>
+          {avvisoP && <p className="esito" role="alert">{avvisoP}</p>}
         </form>
+        )}
       </dialog>
 
       <footer>

@@ -1,0 +1,25 @@
+/// <reference types="@cloudflare/workers-types" />
+
+/** Collegamenti (bindings), segreti e variabili del progetto Cloudflare Pages. */
+export interface Env {
+  /** binding D1 — Settings > Bindings > D1 database, nome variabile: DB */
+  DB: D1Database;
+  /** binding R2 — Settings > Bindings > R2 bucket, nome variabile: FILES */
+  FILES: R2Bucket;
+
+  /** segreti (Settings > Variables and Secrets, tipo "Secret") */
+  TURNSTILE_SECRET: string;
+  RESEND_API_KEY: string;
+
+  /** variabili normali */
+  NOTIFY_EMAIL: string; // a chi arriva la notifica di ogni ordine/richiesta
+  MAIL_FROM: string; // es. "La Fabbrica dei Portachiavi <ordini@lafabbricaportachiavi.it>"
+  MAIL_REPLY_TO?: string; // a chi risponde il cliente (default: NOTIFY_EMAIL)
+  SITE_URL?: string; // es. https://lafabbricaportachiavi.it (default: origine della richiesta)
+
+  /** solo per le prove in locale: puntano a server finti al posto di Resend e Turnstile */
+  RESEND_API_URL?: string;
+  TURNSTILE_VERIFY_URL?: string;
+}
+
+export type Contesto = EventContext<Env, string, Record<string, unknown>>;

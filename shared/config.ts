@@ -78,13 +78,30 @@ export const IVA = {
   suffisso: "",
 };
 
-/** Limiti del modulo (usati anche dal server dal passo 2). */
+/** Limiti del modulo (usati sia dalla pagina sia dal server). */
 export const LIMITI = {
   logoMaxMB: 10, // DA CONFERMARE
   logoEstensioni: ["pdf", "png", "jpg", "jpeg", "svg", "ai"],
   allegatiProgettoMax: 3,
   allegatoMaxMB: 10, // DA CONFERMARE
+  /** allegati del modulo progetto: come il logo, più file 3D */
+  allegatiEstensioni: ["pdf", "png", "jpg", "jpeg", "svg", "ai", "stl", "3mf"],
   coloriMax: 2,
+  quantitaProgettoMax: 1_000_000,
+};
+
+/** Stati modificabili da /admin (passo 3). */
+export const STATI_ORDINE = ["nuovo", "bozza_inviata", "in_produzione", "spedito"] as const;
+export const STATI_RICHIESTA = ["nuovo", "contattato", "chiuso"] as const;
+export type StatoOrdine = (typeof STATI_ORDINE)[number];
+export type StatoRichiesta = (typeof STATI_RICHIESTA)[number];
+export const ETICHETTE_STATO: Record<string, string> = {
+  nuovo: "Nuovo",
+  bozza_inviata: "Bozza inviata",
+  in_produzione: "In produzione",
+  spedito: "Spedito",
+  contattato: "Contattato",
+  chiuso: "Chiuso",
 };
 
 /** Segnaposto da sostituire con i dati reali (vedi punto 11 del brief). */

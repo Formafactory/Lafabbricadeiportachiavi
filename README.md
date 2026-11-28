@@ -8,6 +8,12 @@ Stesso approccio di bomboniere3dart.it: Vite + React + TypeScript, build statica
 con prerender, pubblicata su **Cloudflare Pages** con `_headers` e `_redirects`.
 Progetto e repository separati da Vir3D e da Bomboniere 3D Art.
 
+## Struttura
+
+- `src/` pagina (React) · `shared/` listino, configurazione e validazione, usati da pagina e server
+- `functions/` backend (Cloudflare Pages Functions): `api/ordine`, `api/progetto`
+- `migrations/` schema del database D1 · `scripts/prova-locale.mjs` prova completa in locale
+
 ## Comandi
 
 ```bash
@@ -16,6 +22,7 @@ npm run dev      # sviluppo locale
 npm test         # test su listino e calcolo totali
 npm run build    # tsc + vite build + prerender  ->  dist/
 npm run preview  # serve dist/ in locale
+npm run prova:locale  # prova del backend con database e file simulati (serve prima la build con VITE_TURNSTILE_SITE_KEY)
 ```
 
 ## Cloudflare Pages (impostazioni)
@@ -42,7 +49,7 @@ Il progetto usa npm: non committare `bun.lock`/`bun.lockb` (Cloudflare scegliere
 ## Stato
 
 - [x] Passo 1: pagina statica con listino letto dalla configurazione, selettore quantità, foto, anteprima su Cloudflare Pages.
-- [ ] Passo 2: moduli, database, file, email (l'invio oggi mostra solo un messaggio di anteprima).
+- [~] Passo 2: moduli, database, file, email. Codice pronto e provato in locale (71 controlli); da collegare a D1, R2, Turnstile e Resend: vedi `docs/CONFIGURAZIONE-CLOUDFLARE.md`.
 - [ ] Passo 3: area riservata `/admin`.
 - [ ] Passo 4: dominio, DNS, posta.
 - [ ] Passo 5: produzione.

@@ -8,3 +8,4 @@ dist-ssr
 # Cloudflare Pages sceglie bun se trova questi file, poi la build fallisce.
 bun.lock
 bun.lockb
+tests/locale/out
