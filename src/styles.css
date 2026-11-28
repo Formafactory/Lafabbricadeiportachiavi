@@ -43,6 +43,7 @@ h1, h2, h3, p { margin: 0; }
 .btn-scuro:hover { background: var(--verde-medio); color: var(--crema); }
 
 /* ---------- testata ---------- */
+.top-bar { background: var(--verde-scuro); color: var(--crema); }
 .hero { background: var(--verde-scuro); color: var(--crema); border-radius: 0 0 40px 40px; }
 .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding-top: 24px; padding-bottom: 24px; }
 .logo { display: flex; align-items: center; gap: 12px; }

@@ -74,8 +74,8 @@ export default function App() {
 
   return (
     <div>
-      <div className="hero">
-        <header className="wrap top">
+      <header className="top-bar">
+        <div className="wrap top">
           <div className="logo">
             <span className="logo-mark" aria-hidden="true" />
             <div className="logo-testo">
@@ -84,8 +84,11 @@ export default function App() {
             </div>
           </div>
           <a className="btn" href="#ordina">Ordina ora</a>
-        </header>
+        </div>
+      </header>
 
+      <main>
+        <div className="hero">
         <section className="wrap hero-corpo">
           <span className="pill">Stampati in 3D in Italia · da {QUANTITA[0]} pezzi</span>
           <h1>Il tuo logo diventa un portachiavi.</h1>
@@ -118,7 +121,8 @@ export default function App() {
             <button type="button" className="btn btn-bordo-rosa" onClick={apriProgetto}>Chiedi un preventivo dedicato</button>
           </div>
         </section>
-      </div>
+        </div>
+
 
       <section className="wrap foto" aria-label="Foto dei portachiavi">
         {FOTO.map((f) =>
@@ -262,6 +266,7 @@ export default function App() {
           </aside>
         </div>
       </section>
+      </main>
 
       <dialog ref={dialogRef} className="dlg" aria-labelledby="p-titolo">
         <form className="dlg-corpo" onSubmit={(e) => { e.preventDefault(); setEsito("Anteprima: l'invio delle richieste non è ancora attivo."); dialogRef.current?.close(); }}>
