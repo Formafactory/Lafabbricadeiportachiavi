@@ -41,7 +41,7 @@ Il progetto usa npm: non committare `bun.lock`/`bun.lockb` (Cloudflare scegliere
 
 ## Stato
 
-- [x] Passo 1: pagina statica con listino letto dalla configurazione, selettore quantità, anteprima.
+- [x] Passo 1: pagina statica con listino letto dalla configurazione, selettore quantità, foto, anteprima su Cloudflare Pages.
 - [ ] Passo 2: moduli, database, file, email (l'invio oggi mostra solo un messaggio di anteprima).
 - [ ] Passo 3: area riservata `/admin`.
 - [ ] Passo 4: dominio, DNS, posta.
