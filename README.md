@@ -49,7 +49,7 @@ Il progetto usa npm: non committare `bun.lock`/`bun.lockb` (Cloudflare scegliere
 ## Stato
 
 - [x] Passo 1: pagina statica con listino letto dalla configurazione, selettore quantità, foto, anteprima su Cloudflare Pages.
-- [~] Passo 2: moduli, database, file, email. Codice pronto e provato in locale (71 controlli); da collegare a D1, R2, Turnstile e Resend: vedi `docs/CONFIGURAZIONE-CLOUDFLARE.md`.
+- [x] Passo 2: moduli, database D1, file R2, email Resend, anti-spam Turnstile. Provato in locale (73 controlli) e con un ordine di prova su Cloudflare. Configurazione: `docs/CONFIGURAZIONE-CLOUDFLARE.md`. Da fare: prova di una richiesta di progetto con allegato.
 - [ ] Passo 3: area riservata `/admin`.
 - [ ] Passo 4: dominio, DNS, posta.
 - [ ] Passo 5: produzione.

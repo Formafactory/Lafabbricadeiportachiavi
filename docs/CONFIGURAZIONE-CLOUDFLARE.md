@@ -5,8 +5,8 @@ account Cloudflare e collegate al progetto Pages **lafabbricadeiportachiavi**. S
 
 > Attenzione: dopo aver cambiato collegamenti o variabili, non rilanciare un deploy vecchio (Retry): ricostruirebbe un commit datato. Si fa un nuovo commit sul branch, oppure si rilancia l'ULTIMO deploy dell'elenco.
 
-> Importante: i collegamenti e le variabili vanno impostati sull'ambiente **Preview** (usato da questo
-> branch) e, al momento della messa online, anche su **Production**. Dopo ogni modifica a variabili o
+> Importante: nel progetto di produzione le impostazioni sono quelle dell'ambiente **Production**.
+> Se in futuro si lavora su un branch con anteprima, vanno ripetute nell'ambiente **Preview** (che ha impostazioni separate). Dopo ogni modifica a variabili o
 > collegamenti serve un nuovo deploy (Deployments → Retry deployment, oppure un nuovo commit).
 
 ## 1. Database D1
