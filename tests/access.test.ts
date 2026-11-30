@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPairSync, createSign, createHmac } from "node:crypto";
-import { configDa, verificaToken, type ConfigAccess } from "../functions/_lib/access.ts";
+import { configDa, verificaToken, verificaTokenDettagliata, tokenDa, type ConfigAccess } from "../functions/_lib/access.ts";
 
 const b64u = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 const coppia = generateKeyPairSync("rsa", { modulusLength: 2048 });
@@ -74,4 +74,25 @@ test("configurazione incompleta: tutto chiuso", () => {
   assert.equal(configDa({ ACCESS_AUD: "x", ADMIN_EMAILS: "a@b.it" }), null); // niente team
   const c = configDa({ ACCESS_TEAM_DOMAIN: "https://T.cloudflareaccess.com/", ACCESS_AUD: " x ", ADMIN_EMAILS: "A@b.it, c@d.it;e@f.it" });
   assert.deepEqual(c, { teamDomain: "t.cloudflareaccess.com", aud: "x", emails: ["a@b.it", "c@d.it", "e@f.it"], certsUrl: undefined });
+});
+
+test("motivo del rifiuto: codici chiari, e l'email compare solo se la firma è valida", async () => {
+  const m = async (t: string, c: ConfigAccess = cfg) => verificaTokenDettagliata(t, c, chiavi, ADESSO);
+  assert.deepEqual(await m(firma(buoni())), { ok: true, email: "titolare@example.test" });
+  assert.deepEqual(await m(firma({ ...buoni(), email: "altro@example.test" })), { ok: false, motivo: "email-non-autorizzata", email: "altro@example.test" });
+  assert.deepEqual(await m(firma({ ...buoni(), aud: ["x"] })), { ok: false, motivo: "applicazione-aud", email: "titolare@example.test" });
+  assert.deepEqual(await m(firma({ ...buoni(), iss: "https://altro.cloudflareaccess.com" })), { ok: false, motivo: "emittente", email: "titolare@example.test" });
+  assert.equal((await m(firma({ ...buoni(), exp: ADESSO / 1000 - 3600 }))).ok, false);
+  assert.deepEqual(await m(firma(buoni(), { chiave: altra })), { ok: false, motivo: "firma" }); // firma falsa: nessuna email rivelata
+  assert.deepEqual(await m("a.b.c"), { ok: false, motivo: "errore" });
+});
+
+test("il token si legge dall'intestazione oppure dal cookie CF_Authorization", () => {
+  const r = (h: Record<string, string>) => new Request("https://x.test/", { headers: h });
+  assert.equal(tokenDa(r({ "cf-access-jwt-assertion": "AAA" })), "AAA");
+  assert.equal(tokenDa(r({ cookie: "a=1; CF_Authorization=BBB.CCC.DDD; b=2" })), "BBB.CCC.DDD");
+  assert.equal(tokenDa(r({ cookie: "CF_Authorization=EEE" })), "EEE");
+  assert.equal(tokenDa(r({ cookie: "altro=1" })), null);
+  assert.equal(tokenDa(r({})), null);
+  assert.equal(tokenDa(r({ "cf-access-jwt-assertion": "AAA", cookie: "CF_Authorization=BBB" })), "AAA"); // l'intestazione ha la precedenza
 });
