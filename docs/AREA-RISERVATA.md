@@ -37,7 +37,7 @@ I file si scaricano sempre come "da scaricare" e il percorso del file non arriva
 ### 3. Variabili del progetto Pages (ambiente Production)
 | Nome | Tipo | Valore |
 |---|---|---|
-| `ACCESS_TEAM_DOMAIN` | Testo | `NOME.cloudflareaccess.com` |
+| `ACCESS_TEAM_DOMAIN` | Testo | `NOME.cloudflareaccess.com`: il dominio del TEAM (Zero Trust → Impostazioni → Generale → *Dominio completo*), non quello del sito. Se è sbagliato Access fa entrare ma il codice rifiuta |
 | `ACCESS_AUD` | Testo | l'AUD Tag del passo 2.6 |
 | `ADMIN_EMAILS` | Testo | la tua email (più indirizzi separati da virgola) |
 
