@@ -64,7 +64,11 @@ Progetto → **Settings → Variables and Secrets**, per l'ambiente **Preview**:
    l'indirizzo con cui hai creato l'account Resend**. Per la prova, usa quell'email anche come email
    del "cliente" nel modulo d'ordine.
 3. Dopo il passo 4 del brief (dominio su Cloudflare) si verifica `lafabbricadeiportachiavi.it` su Resend, si
-   aggiungono i record DNS indicati e `MAIL_FROM` diventa `ordini@lafabbricadeiportachiavi.it`.
+   aggiungono i record DNS indicati e, in produzione:
+   - `MAIL_FROM` = `La Fabbrica dei Portachiavi <info@lafabbricadeiportachiavi.it>`
+   - `NOTIFY_EMAIL` = `info@lafabbricadeiportachiavi.it` (arrivano lì le notifiche degli ordini)
+   - `MAIL_REPLY_TO` = `info@lafabbricadeiportachiavi.it` (a questo indirizzo risponde il cliente)
+   L'indirizzo per entrare in `/admin` (`ADMIN_EMAILS`) resta quello personale autorizzato in Access.
 
 ## 7. Prova su Cloudflare
 

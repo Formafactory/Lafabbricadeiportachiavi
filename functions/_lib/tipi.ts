@@ -13,7 +13,7 @@ export interface Env {
 
   /** variabili normali */
   NOTIFY_EMAIL: string; // a chi arriva la notifica di ogni ordine/richiesta
-  MAIL_FROM: string; // es. "La Fabbrica dei Portachiavi <ordini@lafabbricadeiportachiavi.it>"
+  MAIL_FROM: string; // es. "La Fabbrica dei Portachiavi <info@lafabbricadeiportachiavi.it>"
   MAIL_REPLY_TO?: string; // a chi risponde il cliente (default: NOTIFY_EMAIL)
   SITE_URL?: string; // es. https://lafabbricadeiportachiavi.it (default: origine della richiesta)
 
