@@ -2,7 +2,7 @@
 
 Sito monopagina (italiano) per **La Fabbrica dei Portachiavi, powered by Vir3D**:
 portachiavi personalizzati stampati in 3D, ordine minimo 100 pezzi.
-Dominio previsto: lafabbricaportachiavi.it.
+Dominio principale: **lafabbricadeiportachiavi.it**. Il dominio `lafabbricaportachiavi.it` (senza "dei") si limita a rimandare al principale con un reindirizzamento permanente (301).
 
 Stesso approccio di bomboniere3dart.it: Vite + React + TypeScript, build statica
 con prerender, pubblicata su **Cloudflare Pages** con `_headers` e `_redirects`.

@@ -36,7 +36,7 @@ Progetto → **Settings → Bindings** (in altre versioni: *Functions → Bindin
 
 1. Dashboard → **Turnstile → Add widget**. Nome: `La Fabbrica dei Portachiavi`.
 2. **Hostname**: `lafabbricadeiportachiavi.pages.dev` (i sottodomini di anteprima sono compresi).
-   Più avanti si aggiunge `lafabbricaportachiavi.it`.
+   Più avanti si aggiunge `lafabbricadeiportachiavi.it`.
 3. Modalità: **Managed**. Crea il widget.
 4. Compaiono due chiavi:
    - **Site key** (pubblica): si può comunicare.
@@ -63,8 +63,8 @@ Progetto → **Settings → Variables and Secrets**, per l'ambiente **Preview**:
 2. Finché il dominio non è verificato si può inviare solo da `onboarding@resend.dev` e **solo verso
    l'indirizzo con cui hai creato l'account Resend**. Per la prova, usa quell'email anche come email
    del "cliente" nel modulo d'ordine.
-3. Dopo il passo 4 del brief (dominio su Cloudflare) si verifica `lafabbricaportachiavi.it` su Resend, si
-   aggiungono i record DNS indicati e `MAIL_FROM` diventa `ordini@lafabbricaportachiavi.it`.
+3. Dopo il passo 4 del brief (dominio su Cloudflare) si verifica `lafabbricadeiportachiavi.it` su Resend, si
+   aggiungono i record DNS indicati e `MAIL_FROM` diventa `ordini@lafabbricadeiportachiavi.it`.
 
 ## 7. Prova su Cloudflare
 

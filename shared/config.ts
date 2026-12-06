@@ -114,7 +114,7 @@ export const CONTATTI = {
 export const SITO = {
   nome: "La Fabbrica dei Portachiavi",
   poweredBy: "powered by Vir3D",
-  dominio: "https://lafabbricaportachiavi.it",
+  dominio: "https://lafabbricadeiportachiavi.it",
 };
 
 /* ------------------------------------------------------------------ */

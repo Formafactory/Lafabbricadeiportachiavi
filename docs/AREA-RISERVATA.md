@@ -25,12 +25,12 @@ I file si scaricano sempre come "da scaricare" e il percorso del file non arriva
 2. **Application name:** `Fabbrica portachiavi - area riservata`.
 3. **Session duration:** 24 ore (o più).
 4. **Application domain**, due righe:
-   - dominio `lafabbricaportachiavi.it`, path `admin`
-   - dominio `lafabbricaportachiavi.it`, path `api/admin`
+   - dominio `lafabbricadeiportachiavi.it`, path `admin`
+   - dominio `lafabbricadeiportachiavi.it`, path `api/admin`
    Sull'indirizzo provvisorio `lafabbricadeiportachiavi.pages.dev` Access funziona (provato). Servono quattro destinazioni,
    tutte con un percorso: `admin`, `admin/*`, `api/admin`, `api/admin/*`. **Mai un percorso vuoto**: proteggerebbe tutto il sito
    e i clienti non potrebbero ordinare. Quando il dominio vero sarà su Cloudflare (passo 4) si aggiungono le stesse quattro
-   destinazioni anche per `lafabbricaportachiavi.it`.
+   destinazioni anche per `lafabbricadeiportachiavi.it`.
 5. **Policy:** *Allow* → regola *Include* → *Emails* → la tua email. Metodo di accesso: *One-time PIN* (ti arriva un codice via email), da abilitare prima in Zero Trust → Settings → Authentication → Login methods. L'email della policy deve coincidere con quella di `ADMIN_EMAILS` e con quella usata per entrare: se il login dice "That account does not have access" è la policy a non ammettere quell'email.
 6. Salva. Apri l'applicazione e copia **Application Audience (AUD) Tag**.
 

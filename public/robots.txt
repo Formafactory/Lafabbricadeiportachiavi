@@ -3,4 +3,4 @@ Allow: /
 Disallow: /admin
 Disallow: /api/
 
-Sitemap: https://lafabbricaportachiavi.it/sitemap.xml
+Sitemap: https://lafabbricadeiportachiavi.it/sitemap.xml
