@@ -37,4 +37,5 @@ autoconfig.lafabbricadeiportachiavi.it.	3600	IN	CNAME	autodiscover.aruba.it.	; c
 _autodiscover._tcp.lafabbricadeiportachiavi.it.	3600	IN	SRV	0 0 443 autodiscover.aruba.it.
 lafabbricadeiportachiavi.it.	3600	IN	TXT	"v=spf1 include:_spf.aruba.it ~all"
 _dmarc.lafabbricadeiportachiavi.it.	3600	IN	TXT	"v=DMARC1; p=none; adkim=r; aspf=r;"
-; DKIM di Aruba (a1._domainkey): DA AGGIUNGERE dopo aver ricevuto il testo esatto copiato dal pannello Aruba
+; DKIM di Aruba (testo copiato dal pannello; spezzato in blocchi da 255 caratteri come richiede il formato)
+a1._domainkey.lafabbricadeiportachiavi.it.	3600	IN	TXT	"v=DKIM1; h=sha256; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAoOhAWzBuKQYXU6E3E9efq+DPvtkkvWPg3EtB+BT2cTrMGh6Xy00mXfPi/EzubRpbhHpv3b3k1d65Vyhmpp5O3HzTQyzIqYMMF5iF5y05D5aEux3pj/i1g5LkAOFE0Xdf+wnI8zppP2jP7IV4bwKPr1OnBqOjs8hfBWSEGaCSFD/aVbOdNldHiwS" "alzDL38E+IcT0KQB+BdutC2T9B5idcSPaBY57sC4hq31wpBlgNcYpIMDxOQN+E9E+TbgnlJYCOYsD5S0amYFivcJObjSGpdstMBfaM1ox5iEQVpEhLz5cwgohjrMst2us7G9eHZ6p2jR7X+/yTP8ryAAywzMJ5wIDAQAB"
