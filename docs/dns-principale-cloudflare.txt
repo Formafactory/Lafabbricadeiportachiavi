@@ -1,0 +1,40 @@
+; Zona DNS di lafabbricadeiportachiavi.it - copia dei record della posta di Aruba, da importare in Cloudflare
+; Generata dalle schermate del pannello Aruba. NON include: A @ (sarà il sito), www (lo crea Cloudflare),
+; localhost, ftp, admin, _domainconnect, _xmpp-* (servizi Aruba non usati).
+; Tutti i record sono 'solo DNS' (nuvola grigia): la posta non passa dal proxy Cloudflare.
+
+mail.lafabbricadeiportachiavi.it.	3600	IN	A	62.149.128.166	; cf_tags=cf-proxied:false
+mail.lafabbricadeiportachiavi.it.	3600	IN	A	62.149.128.151	; cf_tags=cf-proxied:false
+mail.lafabbricadeiportachiavi.it.	3600	IN	A	62.149.128.154	; cf_tags=cf-proxied:false
+mail.lafabbricadeiportachiavi.it.	3600	IN	A	62.149.128.157	; cf_tags=cf-proxied:false
+mail.lafabbricadeiportachiavi.it.	3600	IN	A	62.149.128.160	; cf_tags=cf-proxied:false
+mail.lafabbricadeiportachiavi.it.	3600	IN	A	62.149.128.74	; cf_tags=cf-proxied:false
+mail.lafabbricadeiportachiavi.it.	3600	IN	A	62.149.128.163	; cf_tags=cf-proxied:false
+mx.lafabbricadeiportachiavi.it.	3600	IN	A	62.149.128.163	; cf_tags=cf-proxied:false
+mx.lafabbricadeiportachiavi.it.	3600	IN	A	62.149.128.151	; cf_tags=cf-proxied:false
+mx.lafabbricadeiportachiavi.it.	3600	IN	A	62.149.128.154	; cf_tags=cf-proxied:false
+mx.lafabbricadeiportachiavi.it.	3600	IN	A	62.149.128.157	; cf_tags=cf-proxied:false
+mx.lafabbricadeiportachiavi.it.	3600	IN	A	62.149.128.160	; cf_tags=cf-proxied:false
+mx.lafabbricadeiportachiavi.it.	3600	IN	A	62.149.128.166	; cf_tags=cf-proxied:false
+mx.lafabbricadeiportachiavi.it.	3600	IN	A	62.149.128.74	; cf_tags=cf-proxied:false
+pop3.lafabbricadeiportachiavi.it.	3600	IN	A	62.149.128.152	; cf_tags=cf-proxied:false
+pop3.lafabbricadeiportachiavi.it.	3600	IN	A	62.149.128.158	; cf_tags=cf-proxied:false
+pop3.lafabbricadeiportachiavi.it.	3600	IN	A	62.149.128.161	; cf_tags=cf-proxied:false
+pop3.lafabbricadeiportachiavi.it.	3600	IN	A	62.149.128.164	; cf_tags=cf-proxied:false
+pop3.lafabbricadeiportachiavi.it.	3600	IN	A	62.149.128.167	; cf_tags=cf-proxied:false
+pop3.lafabbricadeiportachiavi.it.	3600	IN	A	62.149.128.73	; cf_tags=cf-proxied:false
+pop3.lafabbricadeiportachiavi.it.	3600	IN	A	62.149.128.75	; cf_tags=cf-proxied:false
+pop3.lafabbricadeiportachiavi.it.	3600	IN	A	62.149.128.155	; cf_tags=cf-proxied:false
+smtp.lafabbricadeiportachiavi.it.	3600	IN	A	62.149.128.203	; cf_tags=cf-proxied:false
+smtp.lafabbricadeiportachiavi.it.	3600	IN	A	62.149.128.201	; cf_tags=cf-proxied:false
+smtp.lafabbricadeiportachiavi.it.	3600	IN	A	62.149.128.202	; cf_tags=cf-proxied:false
+smtp.lafabbricadeiportachiavi.it.	3600	IN	A	62.149.128.200	; cf_tags=cf-proxied:false
+webmail.lafabbricadeiportachiavi.it.	3600	IN	A	62.149.158.91	; cf_tags=cf-proxied:false
+webmail.lafabbricadeiportachiavi.it.	3600	IN	A	62.149.158.92	; cf_tags=cf-proxied:false
+lafabbricadeiportachiavi.it.	3600	IN	MX	10 mx.lafabbricadeiportachiavi.it.
+imap.lafabbricadeiportachiavi.it.	3600	IN	CNAME	imaps.aruba.it.	; cf_tags=cf-proxied:false
+autoconfig.lafabbricadeiportachiavi.it.	3600	IN	CNAME	autodiscover.aruba.it.	; cf_tags=cf-proxied:false
+_autodiscover._tcp.lafabbricadeiportachiavi.it.	3600	IN	SRV	0 0 443 autodiscover.aruba.it.
+lafabbricadeiportachiavi.it.	3600	IN	TXT	"v=spf1 include:_spf.aruba.it ~all"
+_dmarc.lafabbricadeiportachiavi.it.	3600	IN	TXT	"v=DMARC1; p=none; adkim=r; aspf=r;"
+; DKIM di Aruba (a1._domainkey): DA AGGIUNGERE dopo aver ricevuto il testo esatto copiato dal pannello Aruba
