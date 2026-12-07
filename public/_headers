@@ -2,7 +2,10 @@
 # Nessuna risorsa esterna (font inclusi nel sito), tranne Cloudflare Turnstile (challenges.cloudflare.com)
 # per l'anti-spam dei moduli.
 
+# TEMPORANEO fino al lancio: il sito non va indicizzato dai motori di ricerca.
+# AL LANCIO: togliere la riga X-Robots-Tag qui sotto (vedi docs/LANCIO.md).
 /*
+  X-Robots-Tag: noindex, nofollow
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
