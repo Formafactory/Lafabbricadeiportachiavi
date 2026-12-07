@@ -106,8 +106,9 @@ export const ETICHETTE_STATO: Record<string, string> = {
 
 /** Segnaposto da sostituire con i dati reali (vedi punto 11 del brief). */
 export const CONTATTI = {
-  partitaIva: "[PARTITA IVA]",
-  emailTelefono: "[EMAIL E TELEFONO PER LE AZIENDE]",
+  partitaIva: "10551771214",
+  email: "info@lafabbricadeiportachiavi.it",
+  telefono: "", // non indicato: se si aggiunge, compare nel piè di pagina
   citta: "Napoli",
 };
 

@@ -308,7 +308,7 @@ export default function App() {
             </Campo>
 
             <Campo id="o-colori" etichetta={`Colori (fino a ${LIMITI.coloriMax})`} errore={erroriO.colori}>
-              <input id="o-colori" name="colori" type="text" placeholder="[COLORI DISPONIBILI]" aria-invalid={!!erroriO.colori} />
+              <input id="o-colori" name="colori" type="text" placeholder="Es.: verde e rosa" aria-invalid={!!erroriO.colori} />
             </Campo>
 
             <div className="griglia2">
@@ -413,8 +413,8 @@ export default function App() {
 
       <footer>
         <div className="wrap foot">
-          <span>{SITO.nome} è un progetto Vir3D · {CONTATTI.citta} · {CONTATTI.partitaIva}</span>
-          <span>{CONTATTI.emailTelefono}</span>
+          <span>{SITO.nome} è un progetto Vir3D · {CONTATTI.citta} · P.IVA {CONTATTI.partitaIva}</span>
+          <span><a href={`mailto:${CONTATTI.email}`}>{CONTATTI.email}</a>{CONTATTI.telefono ? <> · <a href={`tel:${CONTATTI.telefono.replace(/\s/g, "")}`}>{CONTATTI.telefono}</a></> : null}</span>
           <span className="foot-link"><a href="/privacy">Privacy</a><a href="/cookie">Cookie</a></span>
         </div>
       </footer>

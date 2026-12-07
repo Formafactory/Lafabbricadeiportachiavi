@@ -164,6 +164,11 @@ footer { background: var(--verde-scuro); color: var(--crema); }
 .foot-link { display: flex; gap: 18px; flex-wrap: wrap; }
 .legale { max-width: 760px; margin: 0 auto; padding: 56px 24px; display: flex; flex-direction: column; gap: 18px; }
 .legale h1 { font-weight: 700; font-size: 40px; line-height: 1.1; }
+.legale h2 { font-weight: 700; font-size: 24px; line-height: 1.2; margin-top: 12px; }
+.legale p, .legale li { font-size: 17px; font-kerning: none; } /* "IV" di IVA si legge "M" con il kerning automatico */
+.legale ul { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
+.legale .agg { font-size: 15px; color: var(--testo-sec); }
+.legale mark.da-compilare { background: var(--rosa); color: var(--verde-scuro); padding: 0 6px; border-radius: 6px; }
 .legale .segnaposto { border: 2px dashed var(--tratteggio); background: var(--salvia); border-radius: 20px; padding: 20px; color: var(--testo-sec); }
 
 /* ---------- telefono ---------- */
