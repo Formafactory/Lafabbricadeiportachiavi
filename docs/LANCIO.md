@@ -8,7 +8,8 @@ Al lancio vero si toglie e si verifica che i motori di ricerca possano leggere l
 - [ ] **Dati di prova** cancellati: ordini e richieste in D1, cartelle `ordini/` e `richieste/` in R2.
 - [ ] Dominio principale collegato a Pages, `www` e dominio secondario che rimandano al principale (301).
 - [ ] Turnstile: hostname del dominio nuovo presenti. Access: destinazioni `admin`, `admin/*`, `api/admin`, `api/admin/*` sul dominio nuovo.
-- [ ] Variabili Production: `SITE_URL`, `MAIL_FROM`, `NOTIFY_EMAIL`, `MAIL_REPLY_TO`.
+- [x] Variabili Production: `SITE_URL`, `MAIL_FROM`, `NOTIFY_EMAIL`, `MAIL_REPLY_TO` (fatto, build rilanciata).
+- [x] `www` rimanda al principale (301): verificato.
 - [ ] Un ordine di prova completo sul dominio vero (record in D1, logo in R2, due email, link di `/admin` che apre l'ordine).
 - [ ] Foto reali (se diverse da quelle attuali) e colori del filamento.
 
